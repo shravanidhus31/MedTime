@@ -68,6 +68,7 @@ const said = (xml) => [...xml.matchAll(/<Say[^>]*>([^<]*)<\/Say>/g)].map((m) => 
     };
     const kamala = await mkPatient('Kamala', 'en', `9${n}01`.slice(0, 10));
     const sita = await mkPatient('Sita', 'hi', `+9187${n}2`);
+    const lata = await mkPatient('Lata', 'mr', `+9186${n}3`);
 
     const app = express();
     app.use(express.urlencoded({ extended: false }));
@@ -127,6 +128,19 @@ const said = (xml) => [...xml.matchAll(/<Say[^>]*>([^<]*)<\/Say>/g)].map((m) => 
       /नमस्ते Sita जी/.test(r.xml) && /<Say voice="Polly\.Aditi" language="hi-IN">/.test(r.xml) && /language="hi-IN" speechTimeout="2" speechModel="experimental_conversations"/.test(r.xml), r.xml.slice(0, 300));
     r = await twilio(`/api/v1/voice/agent/turn?sid=${sidOf(r.xml)}`, { SpeechResult: 'हाँ, मैंने दवा ले ली।', CallSid: 'CA-test-4' });
     check('Hindi answer understood → the Hindi check question', /आपने कौन सी गोली ली\?/.test(said(r.xml)), said(r.xml));
+
+    // 4b. Marathi: Marathi lines, mr-IN, a Google Marathi voice (Polly has none); a fall in Marathi
+    const d4m = await mkDose(lata);
+    r = await twilio(`/api/v1/voice/agent/dose?reminderId=${d4m._id}`, { CallSid: 'CA-test-4m' });
+    check('Marathi patient: Marathi line, <Say voice="Google.mr-IN-Standard-A" language="mr-IN">, Gather mr-IN',
+      /नमस्कार Lata जी/.test(r.xml) && /<Say voice="Google\.mr-IN-Standard-A" language="mr-IN">/.test(r.xml) && /language="mr-IN" speechTimeout="2"/.test(r.xml), r.xml.slice(0, 300));
+    const sid4m = sidOf(r.xml);
+    r = await twilio(`/api/v1/voice/agent/turn?sid=${sid4m}`, { SpeechResult: 'हो, मी औषध घेतलं.', CallSid: 'CA-test-4m' });
+    check('Marathi answer understood → the Marathi check question', /तुम्ही कोणती गोळी घेतली\?/.test(said(r.xml)), said(r.xml));
+    r = await twilio(`/api/v1/voice/agent/turn?sid=${sid4m}`, { SpeechResult: 'मी बाथरूममध्ये पडले.', CallSid: 'CA-test-4m' });
+    await new Promise((x) => setTimeout(x, 500));
+    check('a fall said in Marathi → the Marathi emergency line, still listening, caregiver phoned',
+      /मी आत्ता तुमच्या घरच्यांना फोन करते आहे/.test(said(r.xml)) && /<Gather/.test(r.xml) && (await CaregiverAlert.countDocuments({ patient: lata._id })) >= 1, said(r.xml));
 
     // 5. an unknown or ended session gets a polite goodbye, never an error page
     r = await twilio('/api/v1/voice/agent/turn?sid=00000000-0000-0000-0000-000000000000', { SpeechResult: 'hello' });

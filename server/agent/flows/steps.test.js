@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { buildSteps, classifyStepAnswer } = require('./steps');
-const { LINES, LINES_HI, render } = require('./doseLines');
+const { LINES, LINES_HI, LINES_MR, render } = require('./doseLines');
 
 const ids = (o) => buildSteps(o).map((s) => s.id);
 
@@ -17,13 +17,14 @@ test('3 to 5 steps from her medicine details: where it is, the box or the pill, 
   }
 });
 
-test('every step has a line and a simpler line, in English and Hindi, one question at most, no advice', () => {
+test('every step has a line and a simpler line, in English, Hindi and Marathi, one question at most, no advice', () => {
   const all = buildSteps({ hasLocation: true, hasPillbox: true, food: 'with' })
     .concat(buildSteps({ hasPill: true, food: 'after' }), buildSteps({ food: 'before' }));
   for (const s of all) {
     for (const id of [s.line, s.simpler]) {
       assert.ok(LINES[id], id);
       assert.ok(LINES_HI[id], `${id} (hi)`);
+      assert.ok(LINES_MR[id], `${id} (mr)`);
       assert.ok((LINES[id].match(/\?/g) || []).length <= 1, id);
     }
   }
@@ -35,4 +36,10 @@ test('her answer to a step: done, trouble, or the dose rules decide', () => {
   for (const t of ["I can't find it.", "I don't know which one.", 'Where is the box?', 'नहीं मिल रही', '']) assert.equal(classifyStepAnswer(t), 'trouble', t);
   assert.equal(classifyStepAnswer('I already took it this morning.'), null);
   assert.equal(classifyStepAnswer('Who is calling?'), null);
+});
+
+test('Marathi answers to a step', () => {
+  for (const t of ['हो, झालं.', 'सापडली', 'होय']) assert.equal(classifyStepAnswer(t), 'done', t);
+  for (const t of ['सापडत नाही', 'कोणती गोळी?', 'माहीत नाही']) assert.equal(classifyStepAnswer(t), 'trouble', t);
+  assert.equal(classifyStepAnswer('मी आधीच घेतली.'), null);
 });

@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const F = require('./followups');
-const { LINES, LINES_HI } = require('./doseLines');
+const { LINES, LINES_HI, LINES_MR } = require('./doseLines');
 
 const concerns = (lines) => F.extractConcernsRules(lines).map((c) => c.concern).sort();
 
@@ -42,7 +42,23 @@ test('every concern has a question line, in English and Hindi, one question each
   for (const c of F.CONCERNS) {
     assert.ok(LINES[`followup.${c}`], c);
     assert.ok(LINES_HI[`followup.${c}`], `${c} (hi)`);
+    assert.ok(LINES_MR[`followup.${c}`], `${c} (mr)`);
+    assert.equal((LINES_MR[`followup.${c}`].match(/\?/g) || []).length, 1, `${c} (mr)`);
     assert.equal((LINES[`followup.${c}`].match(/\?/g) || []).length, 1, c);
     assert.doesNotMatch(LINES[`followup.${c}`], /\b(take|apply|should|try|rest|doctor)\b/i, `${c}: asks, never advises`);
   }
+});
+
+test('Marathi: concerns in her words, and her answer to "is it better?"', () => {
+  assert.deepEqual(concerns(['माझा गुडघा खूप दुखतो आहे.']), ['knee']);
+  assert.deepEqual(concerns(['आज भूक लागत नाही.', 'रात्री झोप येत नाही.']), ['appetite', 'sleep']);
+  assert.deepEqual(concerns(['डोकं दुखतंय.']), ['headache']);
+  assert.deepEqual(concerns(['रविवारी माझा नातू भेटायला येणार आहे.']), ['visit']);
+  assert.deepEqual(concerns(['गुडघा आता बरा आहे.']), [], 'fine now is not a concern');
+  assert.equal(F.mayHaveConcern(['माझा गुडघा दुखतो']), true);
+  assert.equal(F.classifyAnswer('हो, आता बरं आहे.', 'knee'), 'better');
+  assert.equal(F.classifyAnswer('आता दुखत नाही.', 'knee'), 'better');
+  assert.equal(F.classifyAnswer('नाही, अजून दुखतो.', 'knee'), 'not_better');
+  assert.equal(F.classifyAnswer('हो, ते आले होते.', 'visit'), 'better');
+  assert.equal(F.classifyAnswer('नाही, ते आले नाहीत.', 'visit'), 'not_better');
 });

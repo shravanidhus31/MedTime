@@ -40,11 +40,18 @@ const LINES = {
     thanks: (s) => `धन्यवाद ${s.name} जी। आपसे बात करके अच्छा लगा। फिर बात करेंगे।`,
     later: () => 'ठीक है। फिर कभी बात करेंगे। नमस्ते।',
   },
+  mr: {
+    greet: (s) => `नमस्कार ${s.name} जी. मी MedTime मधून बोलते आहे, फक्त थोड्या गप्पा मारायला. सांगा, तुम्ही सकाळचा चहा कसा करता?`,
+    more1: () => 'ऐकून छान वाटलं. अजून थोडं सांगा.',
+    more2: () => 'आणि मग तुम्ही काय करता?',
+    thanks: (s) => `धन्यवाद ${s.name} जी. तुमच्याशी बोलून छान वाटलं. पुन्हा बोलू.`,
+    later: () => 'ठीक आहे. आपण पुन्हा कधीतरी बोलू. नमस्कार.',
+  },
 };
 const chatLineTexts = (s) => Object.values(LINES[s.lang] || LINES.en).map((f) => f(s));
 // "Not now": a clear phrase in a short answer, or a plain "no" on its own (not "No, first I boil…").
-const DECLINE = /(not now|i'?m busy|i am busy|don'?t want to|do not want to|call (me )?later|another time|बाद में|अभी नहीं|abhi nahi)/i;
-const JUST_NO = /^\s*(no|nope|nahi|नहीं)\W*$/i;
+const DECLINE = /(not now|i'?m busy|i am busy|don'?t want to|do not want to|call (me )?later|another time|बाद में|अभी नहीं|abhi nahi|नंतर|आत्ता नको|आता नको|nantar)/i;
+const JUST_NO = /^\s*(no|nope|nahi|नहीं|नाही|नको|nako)\W*$/i;
 
 const log = (session, step) => (session.runId ? addStep(session.runId, { at: new Date(), ms: 0, ...step }).catch(() => {}) : Promise.resolve());
 
@@ -141,7 +148,7 @@ async function startChatCall({ patientId, trigger = 'weekly_chat', channel = 'te
   const patient = await Patient.findById(patientId).populate('user', 'name').lean();
   if (!patient) throw Object.assign(new Error('Patient not found'), { status: 404 });
   const name = ((patient.user && patient.user.name) || 'there').split(' ')[0];
-  const lang = patient.language === 'hi' ? 'hi' : 'en';
+  const lang = LINES[patient.language] ? patient.language : 'en';
   const caregiver = (await listCaregivers(patient._id)).find((c) => c.role !== 'doctor' && c.name);
   const runId = await startRun({ trigger, patientId: patient._id, flow: 'chat', promptVersion: 'chat-flow@1' }).catch(() => null);
   const { sessionId, actions } = await startSession({

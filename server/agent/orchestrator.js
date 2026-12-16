@@ -38,16 +38,23 @@ const HOLD_TEXT = 'Let me check that for you.';
 const STAY_TEXT = "I'm still here with you, and your family has been told. Please stay on the line.";
 const TURN_LIMIT_TEXT = 'Thank you. Someone from your family will call you soon. Goodbye.';
 // The same lines in Hindi (core scenario 9: a Hindi speaker hears only Hindi). session.lang is set
-// by the flow from the patient's language; anything else gets English.
+// by the flow from the patient's language ('hi' or 'mr'); anything else gets English.
 const HI = {
   hold: 'एक पल, मैं देख रही हूँ।',
   stay: 'मैं आपके साथ हूँ, और आपके परिवार को बता दिया गया है। कृपया फ़ोन पर बने रहिए।',
   limit: 'धन्यवाद। आपके परिवार से कोई जल्दी ही आपको फ़ोन करेगा। नमस्ते।',
 };
-const hindi = (session) => session && session.lang === 'hi';
-const stayText = (session) => (hindi(session) ? HI.stay : STAY_TEXT);
-const holdActions = (session) => [{ type: 'neutral', text: hindi(session) ? HI.hold : HOLD_TEXT }, { type: 'wait' }];
-const turnLimitActions = (session) => [{ type: 'neutral', text: hindi(session) ? HI.limit : TURN_LIMIT_TEXT }, { type: 'hangup' }];
+// And in Marathi.
+const MR = {
+  hold: 'एक क्षण, मी बघते.',
+  stay: 'मी तुमच्यासोबत आहे, आणि तुमच्या घरच्यांना कळवलं आहे. कृपया फोनवर राहा.',
+  limit: 'धन्यवाद. तुमच्या घरचं कोणीतरी लवकरच तुम्हाला फोन करेल. नमस्कार.',
+};
+const EN = { hold: HOLD_TEXT, stay: STAY_TEXT, limit: TURN_LIMIT_TEXT };
+const own = (session) => ({ hi: HI, mr: MR }[session && session.lang] || EN);
+const stayText = (session) => own(session).stay;
+const holdActions = (session) => [{ type: 'neutral', text: own(session).hold }, { type: 'wait' }];
+const turnLimitActions = (session) => [{ type: 'neutral', text: own(session).limit }, { type: 'hangup' }];
 
 const flows = new Map();
 const sessions = new Map();

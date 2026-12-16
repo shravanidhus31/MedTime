@@ -21,12 +21,12 @@ function buildSteps({ hasLocation, hasPillbox, hasPill, food } = {}) {
 
 // Her answer to a step: 'done' (go on), 'trouble' (simpler version, then hand over), or null (let
 // the dose rules decide: "I already took it", a question, "later", "I won't").
-const DONE = /(^|\s)(done|ok|okay|yes|yeah|yep|ready|got it|found it|i have it|i'?ve got it|it'?s open|opened|i'?m there|here|i did|i have|haan|ha|हाँ|हां|ठीक|हो गया|हो गई|मिल गई|मिल गया|ले ली|ले लिया|खोल दिया|खुल गया|aa gayi|ho gaya|mil gaya|mil gayi)(\s|[.,!]|$)/i;
-const TROUBLE = /(can'?t|cannot|don'?t know|do not know|not sure|where is|where are|which one|help|lost|confused|\bno\b|nope|नहीं|पता नहीं|कहाँ|कौन सी|nahi|pata nahi|kahan)/i;
+const DONE = /(^|\s)(done|ok|okay|yes|yeah|yep|ready|got it|found it|i have it|i'?ve got it|it'?s open|opened|i'?m there|here|i did|i have|haan|ha|हाँ|हां|ठीक|हो गया|हो गई|मिल गई|मिल गया|ले ली|ले लिया|खोल दिया|खुल गया|aa gayi|ho gaya|mil gaya|mil gayi|हो|होय|झालं|झाले|झाली|सापडली|सापडलं|मिळाली|घेतली|उघडला|उघडलं|पोहोचले|पोहोचलो|आले|zala|zhala|sapdali)(\s|[.,!]|$)/i;
+const TROUBLE = /(can'?t|cannot|don'?t know|do not know|not sure|where is|where are|which one|help|lost|confused|\bno\b|nope|नहीं|पता नहीं|कहाँ|कौन सी|nahi|pata nahi|kahan|नाही|माहीत नाही|माहित नाही|कुठे|कोणती|kuthe)/i;
 function classifyStepAnswer(text) {
   const t = String(text || '').trim();
   if (!t) return 'trouble';
-  if (/(already (took|taken|had)|पहले ही)/i.test(t)) return null; // the double-dose rules decide
+  if (/(already (took|taken|had)|पहले ही|आधीच)/i.test(t)) return null; // the double-dose rules decide
   if (TROUBLE.test(t) && !/^(yes|ok|okay|done)\b/i.test(t)) return 'trouble';
   if (DONE.test(t)) return 'done';
   return null;

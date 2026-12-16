@@ -79,7 +79,7 @@ router.get('/doctor-settings', verifyToken, async (req, res) => {
 // GET /api/v1/users/care-settings[?patientId=]   → { patientId, dementiaMode, language, emergencyContact }
 // PUT /api/v1/users/care-settings  { patientId?, dementiaMode?, language?, emergencyContact? }
 // dementiaMode on: dose calls run the speech agent (retries, check question, caregiver hand-over);
-// off: the keypad menu. language: what the agent speaks and listens for (en, hi; mr not written yet).
+// off: the keypad menu. language: what the agent speaks and listens for (en, hi, mr).
 // The patient changes their own; a caregiver needs primary access to that patient.
 const mongoose = require('mongoose');
 const Patient = require('../models/Patient');

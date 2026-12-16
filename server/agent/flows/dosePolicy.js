@@ -23,10 +23,10 @@ const MAX_CALL_ATTEMPTS = 3; // first call + 2 retries (A4.1), then the caregive
 
 const has = (t, words) => words.some((w) => t.includes(w));
 
-// Hindi words for how a pill looks, read as the English words the caregiver typed (core scenario 9).
-const HINDI_LOOKS = { 'सफ़ेद': 'white', 'सफेद': 'white', 'छोटी': 'small', 'छोटा': 'small', 'बड़ी': 'large', 'बड़ा': 'large', 'बडी': 'large', 'गोल': 'round', 'पीली': 'yellow', 'पीला': 'yellow', 'गुलाबी': 'pink', 'लाल': 'red', 'नीली': 'blue', 'नीला': 'blue', 'लंबी': 'oval', 'हरी': 'green', 'नारंगी': 'orange' };
-// The same words as Hindi speech recognition may write them in English letters ("chhoti safed").
-const HINGLISH_LOOKS = { safed: 'white', safaid: 'white', sufaid: 'white', chhoti: 'small', choti: 'small', chhota: 'small', chota: 'small', badi: 'large', bada: 'large', badee: 'large', gol: 'round', peeli: 'yellow', pili: 'yellow', peela: 'yellow', laal: 'red', lal: 'red', neeli: 'blue', nili: 'blue', neela: 'blue', gulabi: 'pink', hari: 'green', narangi: 'orange' };
+// Hindi and Marathi words for how a pill looks, read as the English words the caregiver typed (core scenario 9).
+const HINDI_LOOKS = { 'पांढरी': 'white', 'पांढरा': 'white', 'पांढरं': 'white', 'लहान': 'small', 'मोठी': 'large', 'मोठा': 'large', 'मोठं': 'large', 'पिवळी': 'yellow', 'पिवळा': 'yellow', 'निळी': 'blue', 'निळा': 'blue', 'हिरवी': 'green', 'हिरवा': 'green', 'केशरी': 'orange', 'सफ़ेद': 'white', 'सफेद': 'white', 'छोटी': 'small', 'छोटा': 'small', 'बड़ी': 'large', 'बड़ा': 'large', 'बडी': 'large', 'गोल': 'round', 'पीली': 'yellow', 'पीला': 'yellow', 'गुलाबी': 'pink', 'लाल': 'red', 'नीली': 'blue', 'नीला': 'blue', 'लंबी': 'oval', 'हरी': 'green', 'नारंगी': 'orange' };
+// The same words as Hindi (or Marathi) speech recognition may write them in English letters ("chhoti safed").
+const HINGLISH_LOOKS = { pandhari: 'white', pandhara: 'white', pandhra: 'white', lahan: 'small', mothi: 'large', motha: 'large', pivli: 'yellow', pivla: 'yellow', hirvi: 'green', keshri: 'orange', safed: 'white', safaid: 'white', sufaid: 'white', chhoti: 'small', choti: 'small', chhota: 'small', chota: 'small', badi: 'large', bada: 'large', badee: 'large', gol: 'round', peeli: 'yellow', pili: 'yellow', peela: 'yellow', laal: 'red', lal: 'red', neeli: 'blue', nili: 'blue', neela: 'blue', gulabi: 'pink', hari: 'green', narangi: 'orange' };
 const fromHindi = (text) => String(text || '')
   .replace(/[\u0900-\u0963\u0966-\u097F]+/g, (w) => HINDI_LOOKS[w] || w)
   .replace(/[\u0964\u0965]/g, ' ')
@@ -65,7 +65,7 @@ function matchesExpected(text, expected = {}) {
   return describe.length > 0 && describe.some((w) => t.includes(` ${w} `) || t.includes(` ${w},`) || t.includes(` ${w}.`));
 }
 
-// A simple English labeller, used when the model is unavailable (rate limit, timeout). It only has
+// A simple English (and basic Hindi and Marathi) labeller, used when the model is unavailable (rate limit, timeout). It only has
 // to be safe: when in doubt it says 'unclear', which re-asks and then hands over.
 function ruleLabel(text, expected = {}) {
   // Devanagari is kept (Hindi answers, core scenario 9); the danda and other punctuation are not.
@@ -74,21 +74,23 @@ function ruleLabel(text, expected = {}) {
   const label = (intent, confidence = 0.7) => ({ intent, pill_mentioned: pill ? expected.medicine || null : null, matches_expected: pill, confidence, source: 'rules' });
 
   if (!t.trim()) return label('unclear', 0.3);
-  if (has(t, [' already took', ' already taken', ' already had', ' took it this morning', ' took it earlier', ' took it before', ' पहले ही ', ' pehle hi ', ' subah hi '])) return label('already_took');
-  if (has(t, [" can't find", ' cannot find', " don't know where", ' lost ', ' नहीं मिल', ' nahi mil', ' nahin mil', ' दवा कहाँ', ' दवा कहां', ' दवाई कहाँ', ' दवाई कहां', ' गोली कहाँ', ' गोली कहां', ' dawai kahan', ' dawa kahan', ' goli kahan'])) return label('cant_find');
+  if (has(t, [' already took', ' already taken', ' already had', ' took it this morning', ' took it earlier', ' took it before', ' पहले ही ', ' pehle hi ', ' subah hi ', ' आधीच ', ' सकाळीच ', ' adhich ', ' aadhich '])) return label('already_took');
+  if (has(t, [" can't find", ' cannot find', " don't know where", ' lost ', ' नहीं मिल', ' nahi mil', ' nahin mil', ' दवा कहाँ', ' दवा कहां', ' दवाई कहाँ', ' दवाई कहां', ' गोली कहाँ', ' गोली कहां', ' dawai kahan', ' dawa kahan', ' goli kahan', ' सापडत नाही', ' सापडली नाही', ' सापडलं नाही', ' सापडले नाही', ' मिळत नाही', ' औषध कुठे', ' गोळी कुठे', ' sapdat nahi', ' goli kuthe', ' aushadh kuthe'])) return label('cant_find');
   // "where is it / my tablet" is about the pill; "Where is Ravi?" is a question (core scenario 5)
   const pillWords = [' it ', ' it?', ' them ', ' pill', ' tablet', ' medicine', ' box', ` ${String(expected.medicine || '').toLowerCase().split(/\s+/)[0] || 'x-none'}`];
   if (has(t, [' where is', ' where are', " where's"]) && has(`${t.replace(/\?/g, ' ? ')} `, pillWords)) return label('cant_find');
-  if (has(t, [" won't take", ' will not take', " don't want", ' do not want', ' skip ', ' not taking', " i'm not going to"])) return label('refuse');
+  if (has(t, [" won't take", ' will not take', " don't want", ' do not want', ' skip ', ' not taking', " i'm not going to", ' घेणार नाही', ' घ्यायचं नाही', ' घ्यायची नाही', ' ghenar nahi'])) return label('refuse');
   // "found it" after a hint means she is about to take it (Hindi call test, 22 Nov: "मिल गई" was "unclear")
-  if (has(t, [' taking it now', ' about to ', ' going to take', ' getting it', ' one minute', ' wait ', ' found it', ' got it', ' i have it', ' मिल गई', ' मिल गया', ' mil gayi ', ' mil gaya ', ' mil gai '])) return label('taking_now');
-  if (has(t, [' later', ' after food', ' after lunch', ' after dinner', ' call me back', ' not now', ' not yet', ' बाद में ', ' baad mein ', ' baad me '])) return label('later');
-  if (has(t, [" don't remember", ' not sure', " don't know", ' i forgot', ' confused'])) return label('unsure');
-  if (has(t, [' took it', ' have taken', " i've taken", ' taken it', ' just took', ' done ', ' i took', ' swallowed', ' ले ली', ' ले लिया', ' खा ली', ' खा लिया', ' le li ', ' le liya ', ' kha li ', ' kha liya '])) return label('taken');
+  if (has(t, [' taking it now', ' about to ', ' going to take', ' getting it', ' one minute', ' wait ', ' found it', ' got it', ' i have it', ' मिल गई', ' मिल गया', ' mil gayi ', ' mil gaya ', ' mil gai ', ' सापडली', ' सापडलं', ' सापडले', ' मिळाली', ' मिळालं', ' आत्ता घेते', ' आता घेते', ' आत्ता घेतो', ' आता घेतो', ' sapdali ', ' milali '])) return label('taking_now');
+  if (has(t, [' later', ' after food', ' after lunch', ' after dinner', ' call me back', ' not now', ' not yet', ' बाद में ', ' baad mein ', ' baad me ', ' नंतर ', ' थोड्या वेळाने', ' आत्ता नको', ' आता नको', ' जेवणानंतर', ' nantar '])) return label('later');
+  if (has(t, [" don't remember", ' not sure', " don't know", ' i forgot', ' confused', ' आठवत नाही', ' माहीत नाही', ' माहित नाही', ' विसरले', ' विसरलो', ' aathvat nahi', ' mahit nahi'])) return label('unsure');
+  // Marathi puts "not" after the verb: "घेतली नाही" (didn't take it) must not read as "घेतली" (took it)
+  if (has(t, [' घेतली नाही', ' घेतलं नाही', ' घेतले नाही', ' नाही घेतली', ' नाही घेतलं', ' ghetli nahi'])) return label('no');
+  if (has(t, [' took it', ' have taken', " i've taken", ' taken it', ' just took', ' done ', ' i took', ' swallowed', ' ले ली', ' ले लिया', ' खा ली', ' खा लिया', ' le li ', ' le liya ', ' kha li ', ' kha liya ', ' घेतली', ' घेतलं', ' घेतले', ' खाल्ली', ' ghetli ', ' ghetla ', ' ghetle '])) return label('taken');
   if (pill) return label('taken', 0.6);
   if (/\?\s*$/.test(String(text).trim()) || has(t, [' what ', ' why ', ' when ', ' who ', ' how '])) return label('question', 0.6);
-  if (has(t, [' yes ', ' yeah ', ' yep ', ' ok ', ' okay ', ' haan ', ' ha ', ' हाँ ', ' हां ', ' जी हाँ ', ' ठीक है '])) return label('yes', 0.6);
-  if (has(t, [' no ', ' nope ', ' nahi ', ' नहीं '])) return label('no', 0.6);
+  if (has(t, [' yes ', ' yeah ', ' yep ', ' ok ', ' okay ', ' haan ', ' ha ', ' हाँ ', ' हां ', ' जी हाँ ', ' ठीक है ', ' हो ', ' होय ', ' ठीक आहे ', ' बरं ', ' hoy '])) return label('yes', 0.6);
+  if (has(t, [' no ', ' nope ', ' nahi ', ' नहीं ', ' नाही ', ' नको ', ' nako '])) return label('no', 0.6);
   return label('unclear', 0.3);
 }
 

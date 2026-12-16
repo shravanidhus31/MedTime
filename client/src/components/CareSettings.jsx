@@ -103,6 +103,7 @@ export default function CareSettings({ patientId }) {
             >
               <option value="en">English</option>
               <option value="hi">हिन्दी (Hindi)</option>
+              <option value="mr">मराठी (Marathi)</option>
             </select>
           </label>
           <form

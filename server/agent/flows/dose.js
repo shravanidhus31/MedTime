@@ -51,7 +51,11 @@ const FOOD = { before: ' Please take it before food.', after: ' Please take it a
 // Hindi slot words (doseLines LINES_HI)
 const FOOD_HI = { before: ' कृपया इसे खाने से पहले लीजिए।', after: ' कृपया इसे खाने के बाद लीजिए।', with: ' कृपया इसे खाने के साथ लीजिए।', any: '' };
 const SLOT_HI = { morning: 'सुबह', afternoon: 'दोपहर', evening: 'शाम', night: 'रात' };
-const langOf = (patient) => (patient && patient.language === 'hi' ? 'hi' : 'en');
+// Marathi slot words (doseLines LINES_MR): the time of day as "morning's" ("तुमचं सकाळचं औषध")
+const FOOD_MR = { before: ' कृपया हे जेवणाच्या आधी घ्या.', after: ' कृपया हे जेवणानंतर घ्या.', with: ' कृपया हे जेवणासोबत घ्या.', any: '' };
+const SLOT_MR = { morning: 'सकाळचं', afternoon: 'दुपारचं', evening: 'संध्याकाळचं', night: 'रात्रीचं' };
+const LANGS = ['en', 'hi', 'mr'];
+const langOf = (patient) => (patient && LANGS.includes(patient.language) ? patient.language : 'en');
 
 const LABEL_SCHEMA = {
   name: 'dose_turn_label',
@@ -405,17 +409,21 @@ function phrase(text) {
 }
 
 function buildSlots({ med, patient, caregiver, scheduledTime }) {
-  const hi = langOf(patient) === 'hi';
-  return {
+  const lang = langOf(patient);
+  const first = caregiver ? caregiver.name.split(' ')[0] : null;
+  const slots = {
     name: ((patient.user && patient.user.name) || 'there').split(' ')[0],
     medicine: med.name,
     pill: phrase(med.pillDescription),
-    slot: hi ? SLOT_HI[timeOfDay(scheduledTime)] : timeOfDay(scheduledTime),
+    slot: ({ hi: SLOT_HI, mr: SLOT_MR }[lang] || {})[timeOfDay(scheduledTime)] || timeOfDay(scheduledTime),
     box: String(med.pillboxSlot || '').trim().replace(/\s*\/\s*/g, ', '),
-    food: (hi ? FOOD_HI : FOOD)[med.mealTiming] || '',
-    caregiver: caregiver ? caregiver.name.split(' ')[0] : hi ? 'आपके परिवार वाले' : 'your family',
+    food: ({ hi: FOOD_HI, mr: FOOD_MR }[lang] || FOOD)[med.mealTiming] || '',
+    caregiver: first || { hi: 'आपके परिवार वाले', mr: 'तुमचे घरचे' }[lang] || 'your family',
     location: phrase(med.locationHint),
   };
+  // Marathi: "to Priya" is "Priya यांना" (only the Marathi lines use it)
+  if (lang === 'mr') slots.caregiverTo = first ? `${first} यांना` : 'तुमच्या घरच्यांना';
+  return slots;
 }
 
 // Every line a dose call about this medicine can say, for this patient (A3.1): the voice server

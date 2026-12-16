@@ -89,7 +89,7 @@ const LINES = {
 // The same lines in Hindi (Patient.language 'hi'; core scenario 9: "replies in Hindi, same
 // decisions"). Same ids and slots; the decisions don't change. Polite "aap" forms that read the
 // same for any gender of the listener; the agent speaks as a woman (the neutral Hindi voice).
-// Marathi is not written yet: a Marathi patient hears English.
+// Marathi is below (LINES_MR).
 const LINES_HI = {
   'dose.greet.calm': 'नमस्ते {name} जी। {slot} की दवा, {medicine}, लेने का समय हो गया है।{food} क्या आप अभी दवा लेकर मुझे बता सकते हैं?',
   'dose.greet.firmer': '{name} जी, मैं फिर से बोल रही हूँ। आपकी {medicine} अभी बाकी है।{food} क्या आप अभी दवा लेकर मुझे बता सकते हैं?',
@@ -145,7 +145,67 @@ const LINES_HI = {
   'step.swallow': 'गोली मुँह में रखिए और पानी के साथ निगल लीजिए। हो जाए तो मुझे बताइए।',
   'step.swallow_simple': 'बस एक गोली मुँह में रखिए, फिर थोड़ा पानी पी लीजिए। हो जाए तो मुझे बताइए।',
 };
-const BANKS = { en: LINES, hi: LINES_HI };
+
+// The same lines in Marathi (Patient.language 'mr'). Same ids, same decisions. Respectful "तुम्ही"
+// forms that read the same for any gender of the listener; the agent speaks as a woman, as in Hindi.
+// Marathi attaches "to" to the name, so these lines use {caregiverTo} ("Priya यांना", or
+// "तुमच्या घरच्यांना") where the other languages say "{caregiver}" after "tell" or "ask".
+const LINES_MR = {
+  'dose.greet.calm': 'नमस्कार {name} जी. तुमचं {slot} औषध, {medicine}, घ्यायची वेळ झाली आहे.{food} आता औषध घेऊन मला सांगाल का?',
+  'dose.greet.firmer': '{name} जी, मी पुन्हा बोलते आहे. तुमचं {medicine} औषध अजून घ्यायचं राहिलं आहे.{food} आता औषध घेऊन मला सांगाल का?',
+  'dose.greet.concerned': '{name} जी, मला थोडी काळजी वाटते आहे. तुम्ही अजून {medicine} औषध घेतलं नाही.{food} आता औषध घेऊन मला सांगाल का?',
+  'dose.already_done': '{name} जी, आजचं {medicine} औषध घेऊन झालं आहे. कृपया दुसरी गोळी घेऊ नका. नमस्कार.',
+  'dose.already_taken_stop': '{name} जी, आजचं {medicine} औषध आधीच घेतलं आहे, असं नोंदवलेलं आहे. कृपया दुसरी गोळी घेऊ नका. मी {caregiverTo} सांगते. नमस्कार.',
+  'dose.take_your_time': 'काही घाई नाही. औषध घेतल्यावर मला सांगा.',
+  'dose.check_question': 'छान. तुम्ही कोणती गोळी घेतली?',
+  'dose.check_reask': 'तुम्ही आत्ता कोणती गोळी घेतली?',
+  'dose.check_hint': 'तुमचं {medicine} औषध असं दिसतं: {pill}. तुम्ही कोणती गोळी घेतली?',
+  'dose.praise': 'अगदी बरोबर. शाब्बास, {name} जी. पुन्हा बोलू.',
+  'dose.hint_location': 'तुमचं {medicine} औषध इथे बघा: {location}. सापडलं का?',
+  'dose.hint_pillbox': 'तुमच्या गोळ्यांच्या डब्यात बघा: {box}. सापडलं का?',
+  'dose.hint_pill': 'तुमचं {medicine} औषध असं दिसतं: {pill}. सापडलं का?',
+  'dose.hint_generic': 'तुमचं {medicine} औषध बाकीच्या औषधांसोबत ठेवलं आहे. सापडलं का?',
+  'dose.reask': 'तुम्ही तुमचं {medicine} औषध घेतलं का?',
+  'dose.sorry_reask': 'माफ करा, मला नीट समजलं नाही. तुम्ही तुमचं {medicine} औषध घेतलं का?',
+  'dose.redirect': 'मी त्याबद्दल {caregiverTo} विचारेन. आधी औषध पूर्ण करूया.',
+  'dose.unsafe': 'हे डॉक्टरांना किंवा {caregiverTo} विचारायला हवं. आधी औषध पूर्ण करूया.',
+  'dose.call_back': 'ठीक आहे. मी दहा मिनिटांनी पुन्हा फोन करते. नमस्कार.',
+  'dose.ok_skip': 'काही हरकत नाही, {name} जी. मी {caregiverTo} सांगते. नमस्कार.',
+  'dose.dont_take_another': 'कृपया दुसरी गोळी घेऊ नका. मी {caregiverTo} तुमच्याशी बोलायला सांगते. नमस्कार.',
+  'dose.handover': '{caregiver} तुम्हाला लवकरच फोन करून मदत करतील. तोपर्यंत कोणतंही औषध घेऊ नका. नमस्कार.',
+  'dose.handover_unsure': 'आत्ता आणखी गोळ्या घेऊ नका. {caregiver} तुम्हाला फोन करून विचारतील. नमस्कार.',
+  'dose.praise_short': 'अगदी बरोबर. शाब्बास, {name} जी.',
+  'followup.knee': 'मागच्या वेळी तुम्ही म्हणाला होतात की तुमचा गुडघा दुखतो आहे. आज थोडं बरं वाटतंय का?',
+  'followup.back': 'मागच्या वेळी तुम्ही म्हणाला होतात की तुमची कंबर दुखते आहे. आज थोडं बरं वाटतंय का?',
+  'followup.headache': 'मागच्या वेळी तुम्ही म्हणाला होतात की तुमचं डोकं दुखत होतं. आज थोडं बरं वाटतंय का?',
+  'followup.stomach': 'मागच्या वेळी तुम्ही म्हणाला होतात की तुमचं पोट बिघडलं आहे. आज थोडं बरं वाटतंय का?',
+  'followup.sleep': 'मागच्या वेळी तुम्ही म्हणाला होतात की तुम्हाला नीट झोप लागत नाही. आता झोप थोडी बरी लागते का?',
+  'followup.appetite': 'मागच्या वेळी तुम्ही म्हणाला होतात की तुम्हाला भूक लागत नाही. आता नीट जेवता येतंय का?',
+  'followup.feeling_low': 'मागच्या वेळी तुम्ही म्हणाला होतात की तुमचं मन उदास आहे. आज मन थोडं बरं आहे का?',
+  'followup.visit': 'मागच्या वेळी तुम्ही म्हणाला होतात की कोणीतरी तुम्हाला भेटायला येणार आहे. ते आले का?',
+  'followup.glad': 'हे ऐकून बरं वाटलं. पुन्हा बोलू.',
+  'followup.noted': 'सांगितल्याबद्दल धन्यवाद. मी {caregiverTo} सांगते. पुन्हा बोलू.',
+  'steps.greet': 'नमस्कार {name} जी. तुमचं {slot} औषध, {medicine}, घ्यायची वेळ झाली आहे. चला, एक एक पाऊल करत सोबत करूया.',
+  'step.good': 'छान.',
+  'step.again': 'काही हरकत नाही. चला, असं करून बघूया.',
+  'step.go': 'आधी {location} इथे जा. तिथे पोहोचल्यावर मला सांगा.',
+  'step.go_simple': 'तुमची औषधं {location} इथे ठेवली आहेत. हळूहळू तिथे जा. पोहोचल्यावर मला सांगा.',
+  'step.box': 'तुमचा गोळ्यांचा डबा उघडा: {box}. उघडल्यावर मला सांगा.',
+  'step.box_simple': 'डब्यात {box} असं लिहिलेला कप्पा शोधा, आणि फक्त तोच उघडा. उघडल्यावर मला सांगा.',
+  'step.find': 'तुमचं {medicine} औषध बाहेर काढा. ते असं दिसतं: {pill}. हातात आल्यावर मला सांगा.',
+  'step.find_simple': '{pill} शोधा. तेच तुमचं {medicine} औषध आहे. हातात घेतल्यावर मला सांगा.',
+  'step.find_generic': '{medicine} ची एक गोळी बाहेर काढा. हातात आल्यावर मला सांगा.',
+  'step.find_generic_simple': 'तुमचं {medicine} औषध बाकीच्या औषधांसोबत ठेवलं आहे. फक्त एक गोळी काढा. मिळाल्यावर मला सांगा.',
+  'step.food_with': 'हे औषध जेवणासोबत घ्यायचं आहे. सोबत थोडं काहीतरी खा. तयार झाल्यावर मला सांगा.',
+  'step.food_after': 'हे औषध जेवणानंतर घ्यायचं आहे. अजून जेवला नसाल, तर आधी थोडं काहीतरी खा. तयार झाल्यावर मला सांगा.',
+  'step.food_before': 'हे औषध जेवणाच्या आधी घ्यायचं आहे, म्हणून जेवण्याआधी घ्या. तयार झाल्यावर मला सांगा.',
+  'step.food_simple': 'थोडं काहीतरी खायला जवळ ठेवा, जसं एक बिस्किट. झाल्यावर मला सांगा.',
+  'step.water': 'आता एक ग्लास पाणी घ्या. झाल्यावर मला सांगा.',
+  'step.water_simple': 'स्वयंपाकघरातून एक ग्लास पाणी आणा. हातात आल्यावर मला सांगा.',
+  'step.swallow': 'गोळी तोंडात ठेवा आणि पाण्यासोबत गिळा. झाल्यावर मला सांगा.',
+  'step.swallow_simple': 'फक्त एक गोळी तोंडात ठेवा, मग थोडं पाणी प्या. झाल्यावर मला सांगा.',
+};
+const BANKS = { en: LINES, hi: LINES_HI, mr: LINES_MR };
 
 const capitalise = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
@@ -162,4 +222,4 @@ function render(lineId, slots = {}, lang = 'en') {
 // ends speak it in the neutral voice until the phrase-bank resolver (A5.5) supplies family audio.
 const line = (lineId, slots, lang = 'en') => ({ type: 'play', lineId, slots, lang, text: render(lineId, slots, lang) });
 
-module.exports = { LINES, LINES_HI, render, line, capitalise };
+module.exports = { LINES, LINES_HI, LINES_MR, render, line, capitalise };

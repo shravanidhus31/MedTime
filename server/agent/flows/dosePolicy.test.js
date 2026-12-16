@@ -240,3 +240,44 @@ test('pill match: the name in Devanagari (by sound), Hindi colours in English le
   assert.equal(m('छोटी सफेद', 'juju', 'small white'), true);
   assert.equal(m('peeli goli', 'juju', 'small white'), false);
 });
+
+// Marathi (Patient.language 'mr'): every line has a Marathi version. Marathi writes "to Priya" as
+// "Priya यांना", so its lines may use {caregiverTo} where the English line has {caregiver}.
+test('every dose line has a Marathi version with the same slots, one question at most', () => {
+  const { LINES_MR } = require('./doseLines');
+  const slotsOf = (t) => (t.replace(/\{caregiverTo\}/g, '{caregiver}').match(/\{\w+\}/g) || []).sort().join(',');
+  for (const [id, text] of Object.entries(LINES)) {
+    assert.ok(LINES_MR[id], `no Marathi line for ${id}`);
+    assert.equal(slotsOf(LINES_MR[id]), slotsOf(text), id);
+    assert.ok((LINES_MR[id].match(/\?/g) || []).length <= 1, `${id}: one question at a time`);
+  }
+  assert.equal(Object.keys(LINES_MR).length, Object.keys(LINES).length, 'no extra Marathi lines');
+});
+
+test('Marathi lines render with her details, and the family name in the "to" form', () => {
+  const { render } = require('./doseLines');
+  const slots = { name: 'Kamala', medicine: 'Amlodipine', slot: 'सकाळचं', food: '', caregiver: 'Priya', caregiverTo: 'Priya यांना' };
+  assert.equal(render('dose.greet.calm', slots, 'mr'), 'नमस्कार Kamala जी. तुमचं सकाळचं औषध, Amlodipine, घ्यायची वेळ झाली आहे. आता औषध घेऊन मला सांगाल का?');
+  assert.equal(render('followup.noted', slots, 'mr'), 'सांगितल्याबद्दल धन्यवाद. मी Priya यांना सांगते. पुन्हा बोलू.');
+  assert.equal(render('dose.handover', slots, 'mr'), 'Priya तुम्हाला लवकरच फोन करून मदत करतील. तोपर्यंत कोणतंही औषध घेऊ नका. नमस्कार.');
+});
+
+// Without the model: basic Marathi answers and pill colours are understood.
+test('rules: Marathi answers and pill descriptions', () => {
+  const ex = { medicine: 'Amlodipine', pill: 'small white round tablet' };
+  assert.equal(P.ruleLabel('हो, मी औषध घेतलं.', ex).intent, 'taken');
+  assert.equal(P.ruleLabel('मी घेतली', ex).intent, 'taken');
+  assert.equal(P.ruleLabel('मी अजून घेतली नाही', ex).intent, 'no', '"didn\'t take it" is not "took it"');
+  assert.equal(P.ruleLabel('मी आधीच घेतली.', ex).intent, 'already_took');
+  assert.equal(P.ruleLabel('नंतर घेईन', ex).intent, 'later');
+  assert.equal(P.ruleLabel('गोळी सापडत नाही', ex).intent, 'cant_find');
+  assert.equal(P.ruleLabel('माझी गोळी कुठे आहे?', ex).intent, 'cant_find');
+  assert.equal(P.ruleLabel('सापडली', ex).intent, 'taking_now');
+  assert.equal(P.ruleLabel('मला आठवत नाही', ex).intent, 'unsure');
+  assert.equal(P.ruleLabel('मी घेणार नाही', ex).intent, 'refuse');
+  assert.equal(P.ruleLabel('होय', ex).intent, 'yes');
+  assert.equal(P.ruleLabel('नाही', ex).intent, 'no');
+  assert.equal(P.matchesExpected('लहान पांढरी गोल गोळी', ex), true);
+  assert.equal(P.matchesExpected('पिवळी गोळी', ex), false);
+  assert.equal(P.matchesExpected('ॲम्लोडिपिन घेतली', ex), true);
+});

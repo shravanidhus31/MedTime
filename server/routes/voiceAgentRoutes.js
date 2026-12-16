@@ -68,12 +68,16 @@ const url = (path) => `${publicBaseUrl()}${path}`;
 // long: the weekly chat call, where she talks for a while: wait out longer pauses (3 s).
 function speech(lang, long = false) {
   if (lang === 'hi') return { language: 'hi-IN', model: 'experimental_conversations', timeout: long ? '3' : '2' };
+  // Marathi: Twilio's default speech model (not yet tried on a real call)
+  if (lang === 'mr') return { language: 'mr-IN', model: null, timeout: long ? '3' : '2' };
   return { language: 'en-IN', model: null, timeout: long ? '3' : 'auto' };
 }
-const voice = () => process.env.TWILIO_VOICE || 'Polly.Aditi';
+// Polly.Aditi speaks English and Hindi, not Marathi: Marathi uses a Google voice (not yet tried on
+// a real call; TWILIO_VOICE_MR overrides it).
+const voice = (lang) => (lang === 'mr' ? process.env.TWILIO_VOICE_MR || 'Google.mr-IN-Standard-A' : process.env.TWILIO_VOICE || 'Polly.Aditi');
 
 // <Say> for one line of text, in the call's language.
-const say = (text, lang) => `<Say voice="${escapeXml(voice())}" language="${speech(lang).language}">${escapeXml(text)}</Say>`;
+const say = (text, lang) => `<Say voice="${escapeXml(voice(lang))}" language="${speech(lang).language}">${escapeXml(text)}</Say>`;
 
 // The agent's actions (contract C8) as TwiML.
 function toTwiml(actions, { sessionId, lang = 'en', hints = [], keypadUrl, long = false }) {
@@ -104,9 +108,12 @@ function toTwiml(actions, { sessionId, lang = 'en', hints = [], keypadUrl, long 
 }
 
 const sendTwiml = (res, xml) => res.type('text/xml').send(xml);
-const sorry = (lang) => `<?xml version="1.0" encoding="UTF-8"?><Response>${say(lang === 'hi'
-  ? 'माफ़ कीजिए, अभी कुछ गड़बड़ हो गई। आपके परिवार से कोई आपको फ़ोन करेगा। नमस्ते।'
-  : "Sorry, something went wrong. Someone from your family will call you. Goodbye.", lang)}<Hangup/></Response>`;
+const SORRY = {
+  en: 'Sorry, something went wrong. Someone from your family will call you. Goodbye.',
+  hi: 'माफ़ कीजिए, अभी कुछ गड़बड़ हो गई। आपके परिवार से कोई आपको फ़ोन करेगा। नमस्ते।',
+  mr: 'माफ करा, काहीतरी चूक झाली. तुमच्या घरचं कोणीतरी तुम्हाला फोन करेल. नमस्कार.',
+};
+const sorry = (lang) => `<?xml version="1.0" encoding="UTF-8"?><Response>${say(SORRY[lang] || SORRY.en, lang)}<Hangup/></Response>`;
 
 // What a call needs to keep speaking her language and to fall back to the keypad.
 async function callContext(session) {

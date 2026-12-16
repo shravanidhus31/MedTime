@@ -101,7 +101,7 @@ router.get('/doses', verifyToken, async (req, res) => {
       medicines,
       callinLines,
       // the weekly chat call's lines (Feature 1), plus the emergency lines it may need
-      chatLines: [...new Set([...chatLineTexts({ name: firstName, lang: patient.language === 'hi' ? 'hi' : 'en' }), ...COMMON_LINES()])],
+      chatLines: [...new Set([...chatLineTexts({ name: firstName, lang: ['hi', 'mr'].includes(patient.language) ? patient.language : 'en' }), ...COMMON_LINES()])],
       weeklyChat: !!patient.weeklyChatEnabled,
     });
   } catch (err) {
